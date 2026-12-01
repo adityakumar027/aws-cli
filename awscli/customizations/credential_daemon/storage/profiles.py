@@ -132,6 +132,34 @@ def decide_profile(session, profile_name, environ=None, mode=Mode()):
     return decide(read_target(session, profile_name, environ), mode)
 
 
+def credential_daemon_name_in_use(profile_name, config):
+    """The credential daemon credential the credential provider uses for
+    ``profile_name``, whose merged profile config is ``config``, or None
+    when the provider doesn't call the credential daemon for it, as
+    ``credential_daemon_name`` reads it.
+
+    Raises ``InvalidConfigError`` for a ``credential_daemon`` the provider
+    refuses, with the provider's message.
+    """
+    name = credential_daemon_name(profile_name, config).name
+    if isinstance(name, BrokenPointer):
+        raise InvalidConfigError(error_msg=name.message)
+    return name
+
+
+def credential_daemon_wins(session, profile_name):
+    """Whether the credential provider gets ``profile_name``'s credentials
+    from the credential daemon, whatever else the profile sets, so
+    credentials a command writes to the files for it would never be used
+    (``credential_daemon_name_in_use``)."""
+    return (
+        credential_daemon_name_in_use(
+            profile_name, profile_config(session, profile_name)
+        )
+        is not None
+    )
+
+
 def expanded_path(session, variable):
     """The path the session setting ``variable`` (``config_file`` or
     ``credentials_file``) names, with ``~`` expanded."""

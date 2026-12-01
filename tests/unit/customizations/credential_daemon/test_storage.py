@@ -42,6 +42,7 @@ from awscli.customizations.credential_daemon.storage.presence import (
 )
 from awscli.customizations.credential_daemon.storage.profiles import (
     ShadowedWriteError,
+    credential_daemon_wins,
     decide_profile,
     refuse_shadowed_write,
 )
@@ -1535,6 +1536,44 @@ class TestDetectPresence:
             presence = detect_presence(error, None)
         assert presence is Presence.UNSUPPORTED_PLATFORM
         assert presence.absent
+
+
+class TestCredentialDaemonWins:
+    """Whether the credential provider would use the credential daemon for
+    a profile, as it reads the profile."""
+
+    @pytest.mark.parametrize(
+        'profile, wins',
+        [
+            ({'credential_daemon': 'keys.ci'}, True),
+            (
+                {'credential_daemon': 'keys.ci', 'credential_storage': 'file'},
+                True,
+            ),
+            (dict(ROLE, sso_session='acme', credential_daemon='sso.a'), True),
+            # The provider skips it for an SSO profile with no role.
+            ({'sso_session': 'acme', 'credential_daemon': 'sso.a'}, False),
+            ({'credential_storage': 'daemon'}, False),
+            ({'region': 'us-west-2'}, False),
+        ],
+    )
+    def test_wins(self, profile, wins):
+        session = make_session({'ci': profile})
+        assert credential_daemon_wins(session, 'ci') is wins
+
+    def test_a_missing_profile(self):
+        assert credential_daemon_wins(make_session(), 'ci') is False
+
+    def test_a_value_the_provider_refuses(self):
+        session = make_session({'ci': {'credential_daemon': 'my keys'}})
+        with pytest.raises(InvalidConfigError):
+            credential_daemon_wins(session, 'ci')
+
+    def test_the_credentials_file_counts(self, tmp_path):
+        session = real_session(
+            tmp_path, '', '[ci]\ncredential_daemon = keys.ci\n'
+        )
+        assert credential_daemon_wins(session, 'ci') is True
 
 
 class TestRefuseShadowedWrite:
