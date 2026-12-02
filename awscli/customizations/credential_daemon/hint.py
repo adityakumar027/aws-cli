@@ -1,22 +1,6 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""A hint to install the credential daemon.
-
-Before the credential daemon is installed, ``aws login`` says, in a
-terminal, how to install it when it writes a session to a file, and
-``aws configure`` when it writes access keys to one::
-
-    note: this session is stored unencrypted in ~/.aws/login/cache. A
-    developer preview of the AWS credential daemon is available (not for
-    production use): aws configure credential-daemon install
-
-``credential_storage = file`` on the profile, or
-``AWS_CREDENTIAL_STORAGE = file``, turns it off, and so does a machine that
-``install`` has no release for. Commands that only use credentials, such as
-API calls, never show it.
-
-The texts are in ``storage.lines``.
-"""
+"""A hint to install the credential daemon."""
 
 import logging
 import sys
